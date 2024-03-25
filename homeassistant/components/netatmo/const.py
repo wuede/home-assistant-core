@@ -225,6 +225,7 @@ class NetatmoService(StrEnum):
     SET_TEMPERATURE_WITH_END_DATETIME = "set_temperature_with_end_datetime"
     SET_TEMPERATURE_WITH_TIME_PERIOD = "set_temperature_with_time_period"
     CLEAR_TEMPERATURE_SETTING = "clear_temperature_setting"
+    SET_SCHEDULED_ROOM_TEMPERATURE = "set_scheduled_room_temperature"
     SET_PERSONS_HOME = "set_persons_home"
     SET_PERSON_AWAY = "set_person_away"
     REGISTER_WEBHOOK = "register_webhook"
@@ -242,3 +243,4 @@ class NetatmoServiceArgument(StrEnum):
     TIME_PERIOD = "time_period"
     PERSONS = "persons"
     PERSON = "person"
+    ZONE_NAME = "zone_name"

@@ -8,6 +8,7 @@ HA_SSH_HOST="${HA_SSH_HOST:-hassio@oberiberg.internet-box.ch}"
 HA_SSH_PORT="${HA_SSH_PORT:-33}"
 HA_HOME="${HA_HOME:-/homeassistant}"
 GIT_REMOTE="${GIT_REMOTE:-origin}"
+PATCH_SUBJECT="apply custom changes to netatmo"
 
 BRANCH=""
 VERSION=""
@@ -105,9 +106,13 @@ trap 'rm -rf "$STAGE"' EXIT
 mkdir "$STAGE/netatmo"
 git archive "FETCH_HEAD:homeassistant/components/netatmo" | tar -x -C "$STAGE/netatmo"
 
-# Guard against installing a branch that lost the patch during a cherry-pick.
-grep -q "SERVICE_SET_SCHEDULED_ROOM_TEMPERATURE" "$STAGE/netatmo/const.py" || {
-  echo "$BRANCH does not contain the netatmo customization - refusing to install" >&2
+# Guard against installing a branch the patch was never cherry-picked onto.
+# Cherry-picks get a new SHA but keep the subject, so look for that instead.
+PATCH_RANGE="$COMMIT"
+git rev-parse --verify --quiet "refs/tags/$TAG^{commit}" >/dev/null && PATCH_RANGE="$TAG..$COMMIT"
+PATCH_COMMIT="$(git log -1 --format=%h --fixed-strings --grep="$PATCH_SUBJECT" "$PATCH_RANGE")"
+[[ -n $PATCH_COMMIT ]] || {
+  echo "$BRANCH has no \"$PATCH_SUBJECT\" commit - refusing to install" >&2
   exit 1
 }
 
@@ -159,6 +164,7 @@ cat <<EOF
 
   branch     $BRANCH ($SHORT_COMMIT, based on $TAG)
   subject    $(git log -1 --format=%s FETCH_HEAD)
+  patch      $PATCH_COMMIT
   version    $VERSION
   files      $(find "$STAGE/netatmo" -type f | wc -l | tr -d ' ') files, $(du -sh "$STAGE/netatmo" | cut -f1)
   host       $HA_SSH_HOST:$HA_SSH_PORT
